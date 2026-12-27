@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- remove when ready to go public -->
+<title>מדורת השבט: למורה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lessons.css">
+</head>
+<body class="teacher">
+<div class="stripes" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="mast">
+    <a class="brand" href="../index.html">מדורת השבט<small>למורה</small></a>
+    <nav aria-label="ניווט"><a href="index.html">כל השיעורים</a><a href="../index.html">לסדרה המלאה</a></nav>
+  </header>
+</div>
+<nav class="subnav" id="subnav" aria-label="בדף הזה" hidden><ul class="wrap"></ul></nav>
+<div class="wrap">
+  <main id="main"><p class="note">טוען את המערך…</p></main>
+  <footer>מדורת השבט · יוצר: בועז כץ</footer>
+</div>
+<script src="assets/lessons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lessons, h = L.h, list = L.list;
+  var n = L.lessonN(), main = document.getElementById('main');
+
+  function printAs(mode) {
+    document.body.classList.remove('print-cards', 'print-worksheet');
+    if (mode) document.body.classList.add('print-' + mode);
+    var go = function () { window.print(); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go();
+  }
+  window.addEventListener('afterprint', function () { document.body.classList.remove('print-cards', 'print-worksheet'); });
+
+  function bullets(a) { return h('ul', {}, list(a).map(function (x) { return h('li', {}, x); })); }
+  function paras(a) { return list(a).map(function (x) { return h('p', {}, x); }); }
+  function answer(a) { return h('p', { class: 'answer' }, h('b', {}, 'תשובה: '), a); }
+  function table(cls, heads, rows) {
+    return h('table', { class: 'stack ' + cls },
+      h('thead', {}, h('tr', {}, heads.map(function (t) { return h('th', { scope: 'col' }, t); }))),
+      h('tbody', {}, rows.map(function (r) {
+        return h('tr', { class: r.cls || null }, r.cells.map(function (c, i) {
+          return h('td', { 'data-label': heads[i], class: i === 0 ? r.first || null : null }, c);
+        }));
+      })));
+  }
+
+  function plan(items) {
+    var t = 0, total = items.reduce(function (s, p) { return s + (+p.min || 0); }, 0);
+    var kinds = [];
+    items.forEach(function (p) { if (kinds.indexOf(p.kind) < 0) kinds.push(p.kind); });
+    return h('div', {},
+      h('ol', { class: 'timebar', 'aria-label': 'ציר הזמן של השיעור, ' + total + ' דקות' }, items.map(function (p) {
+        return h('li', { class: L.KIND_CLASS[p.kind], style: 'flex:' + (+p.min || 1) + ' 1 0', title: p.kind + ': ' + p.title + ', ' + p.min + ' דקות' },
+          h('span', {}, p.min + '׳'), h('span', { class: 't' }, p.kind));
+      })),
+      h('div', { class: 'legend' }, kinds.map(function (k) { return h('span', { class: L.KIND_CLASS[k] }, h('i', { 'aria-hidden': 'true' }), k); })),
+      table('plan', ['דקות', 'שלב', 'המורה', 'התלמידים', 'שקופיות'], items.map(function (p) {
+        var from = t; t += +p.min || 0;
+        return { cls: L.KIND_CLASS[p.kind], first: 'time', cells: [
+          [h('bdi', { dir: 'ltr' }, from + '-' + t), ' (' + p.min + ' דק׳)'],
+          [h('span', { class: 'kind' }, p.kind), h('strong', {}, p.title)],
+          p.teacher, p.students,
+          h('span', { class: 'slides-links' }, list(p.slides).map(function (s) {
+            return h('a', { href: 'present.html?n=' + n + '#' + s, 'aria-label': 'שקופית ' + s + ' במצגת' }, s);
+          }))
+        ] };
+      })));
+  }
+
+  function activity(c) {
+    return h('div', {},
+      h('h3', {}, c.title),
+      h('p', { class: 'note' }, [c.kind, c.minutes && c.minutes + ' דקות', c.groups].filter(Boolean).join(' · ')),
+      h('ol', {}, list(c.instructions).map(function (x) { return h('li', {}, x); })),
+      h('h3', {}, 'כרטיסים לגזירה'));
+  }
+
+  function worksheetPrint(d) {
+    return h('div', { class: 'ws-print print-only' },
+      h('h1', {}, 'דף עבודה: ' + d.title),
+      h('p', {}, 'שיעור ' + n),
+      h('div', { class: 'nameline' }, h('span', {}, 'שם:'), h('span', {}, 'כיתה ותאריך:')),
+      list(d.worksheet).map(function (w, i) {
+        var ruled = h('div', { class: 'ruled' });
+        for (var k = 0; k < (w.lines || 3); k++) ruled.appendChild(h('div'));
+        return h('div', { class: 'q' }, h('strong', {}, (i + 1) + '. ' + w.q), ruled);
+      }));
+  }
+
+  function render(d) {
+    var t = d.teacher || {}, c = d.classActivity || {}, src = d.source || {}, a = d.activities || {};
+    function S(id, nav, title, build) {
+      var s = L.section(id, title, L.safe(build));
+      s.dataset.nav = nav;
+      return s;
+    }
+    var activitySection = S('activity', 'פעילות', 'הפעילות בכיתה', function () { return activity(c); });
+    L.add(activitySection, L.safe(function () {
+      return h('div', { class: 'cards' }, list(c.cards).map(function (k) { return h('div', { class: 'cut' }, h('h4', {}, k.title), h('p', {}, k.text)); }));
+    }));
+    L.add(activitySection, h('div', { class: 'debrief' }, h('h3', {}, 'עיבוד בסיום'), h('p', {}, c.debrief)));
+
+    var sections = [
+      S('goals', 'מטרות', 'מטרות', function () { return bullets(t.goals); }),
+      S('prep', 'הכנה', 'הכנה מראש', function () { return bullets(t.prep); }),
+      S('plan', 'מהלך', 'מהלך השיעור, 45 דקות', function () { return plan(list(t.plan)); }),
+      S('background', 'רקע', 'רקע למורה', function () { return h('div', {}, paras(t.background)); }),
+      activitySection,
+      S('facts', 'עובדה ופרשנות', 'עובדה מול פרשנות', function () {
+        return table('facts', ['עובדה מוסכמת', 'הפרשנות של כותב הסדרה'], list(t.factVsView).map(function (x) { return { cells: [x.fact, x.view] }; }));
+      }),
+      S('counter', 'עמדה חולקת', 'העמדה החולקת במיטבה', function () { return h('p', {}, t.counterView); }),
+      S('sensitive', 'רגעים רגישים', 'רגעים רגישים', function () {
+        return table('', ['מה עלול לקרות', 'מה אפשר לומר או לעשות'], list(t.sensitive).map(function (x) { return { cells: [x.situation, x.response] }; }));
+      }),
+      S('diff', 'התאמות', 'התאמה לרמות שונות', function () {
+        var x = t.differentiation || {};
+        return h('div', {}, h('h3', {}, 'תמיכה'), h('p', {}, x.support), h('h3', {}, 'אתגר'), h('p', {}, x.challenge));
+      }),
+      S('source', 'מקור', 'שאלות המקור ותשובות', function () {
+        return h('div', {}, h('p', {}, src.intro), h('blockquote', {}, src.text),
+          h('p', { class: 'cite' }, [src.who, src.cite].filter(Boolean).join(' · ')),
+          list(src.questions).map(function (q, i) { return h('div', { class: 'pair' }, h('strong', {}, (i + 1) + '. ' + q.q), answer(q.a)); }));
+      }),
+      S('worksheet', 'דף עבודה', 'דף העבודה ותשובות', function () {
+        return h('div', {}, list(d.worksheet).map(function (w, i) { return h('div', { class: 'pair' }, h('strong', {}, (i + 1) + '. ' + w.q), answer(w.a)); }));
+      }),
+      S('quiz', 'חידון', 'החידון ותשובות', function () {
+        return h('div', {}, list(a.quiz).map(function (q, i) {
+          return h('div', { class: 'pair' }, h('strong', {}, (i + 1) + '. ' + q.q),
+            h('ul', {}, list(q.options).map(function (o, k) { return h('li', {}, o, k === q.correct && h('strong', { class: 'tag ok' }, ' ✓ נכון')); })),
+            h('p', { class: 'answer' }, h('b', {}, 'הסבר: '), q.why));
+        }));
+      }),
+      S('extension', 'הרחבה', 'הרחבה לשיעור כפול', function () {
+        var x = t.extension || {};
+        return h('div', {}, h('h3', {}, x.title), h('p', {}, x.text));
+      }),
+      S('rubric', 'מחוון', 'מחוון', function () {
+        return table('', ['קריטריון', 'ביצוע מלא', 'ביצוע חלקי'], list(t.rubric).map(function (r) { return { cells: [h('strong', {}, r.criterion), r.full, r.partial] }; }));
+      }),
+      S('homework', 'שיעורי בית', 'שאלת יציאה ושיעורי בית', function () {
+        return h('div', {}, h('h3', {}, 'שאלת יציאה'), h('p', {}, d.exit), h('h3', {}, 'שיעורי בית'), h('p', {}, d.homework));
+      }),
+      S('glossary', 'מושגים', 'מושגים', function () { return L.glossary(d.glossary); }),
+      S('sources', 'מקורות', 'מקורות', function () { return L.sources(d.sources); })
+    ];
+
+    function printBtn(mode, label, cls) {
+      return h('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: function () { printAs(mode); } }, label);
+    }
+    var pptx = L.fileLink('pptx/' + L.pad(n) + '.pptx', 'הורדת PPTX', 'קובץ PPTX עדיין לא זמין', 'btn');
+    pptx.setAttribute('download', '');
+    L.clear(main);
+    L.add(main, [
+      h('div', { class: 'lhead' },
+        h('p', { class: 'eyebrow' }, 'שיעור ' + n + ' מתוך ' + L.COUNT + ' · ', h('bdi', {}, d.years)),
+        h('h1', {}, d.title),
+        h('p', { class: 'big-q' }, h('b', {}, 'השאלה הגדולה'), d.bigQuestion),
+        h('p', { class: 'lede' }, d.summary),
+        h('div', { class: 'row tools' },
+          h('a', { class: 'btn solid', href: 'present.html?n=' + n }, 'מצגת לכיתה'),
+          h('a', { class: 'btn', href: 'student.html?n=' + n }, 'דף התלמידים'),
+          pptx,
+          h('a', { class: 'btn', href: '../index.html#post-' + n }, 'הפרק המלא')),
+        h('div', { class: 'row tools' },
+          printBtn('', 'הדפסת המערך כולו'), printBtn('cards', 'הדפסת כרטיסים בלבד'), printBtn('worksheet', 'הדפסת דף עבודה לתלמידים'))),
+      sections,
+      L.pager('teacher.html', n),
+      worksheetPrint(d)
+    ]);
+    var ul = document.querySelector('#subnav ul');
+    sections.forEach(function (s) { ul.appendChild(h('li', {}, h('a', { href: '#' + s.id }, s.dataset.nav))); });
+    document.getElementById('subnav').hidden = false;
+  }
+
+  L.load(n).then(function (d) {
+    if (!d) { L.clear(main).appendChild(L.missing(n)); L.add(main, L.pager('teacher.html', n)); return; }
+    document.title = 'שיעור ' + n + ': ' + d.title + ' · למורה';
+    render(d);
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  });
+})();
+</script>
+</body>
+</html>

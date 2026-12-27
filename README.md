@@ -12,6 +12,7 @@
 | `data/hub.json` | התזה, החוטים, ולכל פרק: שנים, hook, כרטיס 30 שניות, שלושת הקולות, ציטוט ומקורות |
 | `content/postNN.md` | הטקסט המלא של כל פרק (Markdown) |
 | `content/intro.md` | ההקדמה |
+| `lessons/` | 14 מערכי שיעור לכיתה י"א, למורה ולתלמידים; הסבר ב-`lessons/tools/README.md` |
 | `assets/marked.min.js` | ספריית Markdown (מקומית, בלי תלות ב-CDN) |
 
 ## איך עורכים
