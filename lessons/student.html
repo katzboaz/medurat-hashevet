@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- remove when ready to go public -->
+<title>מדורת השבט: לתלמידים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lessons.css">
+</head>
+<body class="student">
+<div class="stripes" aria-hidden="true"></div>
+<div class="wrap narrow">
+  <header class="mast">
+    <a class="brand" href="../index.html">מדורת השבט<small>לתלמידים</small></a>
+    <nav aria-label="ניווט"><a href="index.html">כל השיעורים</a><a href="../index.html">לסדרה המלאה</a></nav>
+  </header>
+  <main id="main"><p class="note">טוען את השיעור…</p></main>
+  <footer>מדורת השבט · יוצר: בועז כץ</footer>
+</div>
+<script src="assets/lessons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lessons, h = L.h, list = L.list;
+  var n = L.lessonN(), main = document.getElementById('main'), D = null;
+  var KEY = 'medurat:lesson:' + L.pad(n);
+  var state = readState();
+
+  /* ---- storage: this device only, never required ---- */
+  function readState() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && typeof s === 'object') { s.text = s.text || {}; return s; }
+    } catch (e) {}
+    return { text: {} };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(KEY); } catch (e) {} state = { text: {} }; }
+
+  /* Drop saved picks when that activity was edited since: old indexes would point at other items. */
+  function sync(key, data) {
+    var s = JSON.stringify(data) || '', x = 5381;
+    for (var i = 0; i < s.length; i++) x = (x * 33 ^ s.charCodeAt(i)) | 0;
+    if (!state.sig || typeof state.sig !== 'object') state.sig = {};
+    if (state.sig[key] !== x) { delete state[key]; state.sig[key] = x; }
+    return data;
+  }
+
+  function answerBox(key, labelNodes, rows, extra) {
+    var id = 'a-' + key;
+    var ta = h('textarea', { id: id, rows: rows, oninput: function () { state.text[key] = ta.value; save(); if (extra) extra(ta.value); } });
+    ta.value = state.text[key] || '';
+    if (extra) extra(ta.value);
+    return h('div', { class: 'q' }, h('label', { for: id }, labelNodes), ta);
+  }
+  function live(cls) { return h('div', { class: cls || 'feedback', 'aria-live': 'polite' }); }
+  function ints(a, len) { return Array.isArray(a) && a.length === len ? a.slice() : null; }
+  function shuffled(len) {
+    var a = [], i, j, t;
+    for (i = 0; i < len; i++) a.push(i);
+    for (i = len - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    if (len > 1 && a.every(function (v, k) { return v === k; })) a.push(a.shift());
+    return a;
+  }
+  function isPerm(a, len) {
+    return Array.isArray(a) && a.length === len && a.slice().sort(function (x, y) { return x - y; }).every(function (v, i) { return v === i; });
+  }
+
+  /* ---- quiz ---- */
+  function quiz(items) {
+    var box = h('div', { id: 'quiz' });
+    var picks = ints(state.quiz, items.length) || items.map(function () { return null; });
+    var score = live('score'), updaters = [];
+    function answered(v) { return typeof v === 'number'; }
+    function showScore() {
+      var done = picks.every(answered);
+      var right = picks.filter(function (p, i) { return p === items[i].correct; }).length;
+      score.textContent = done ? 'סיימתם. עניתם נכון על ' + right + ' מתוך ' + items.length + '.' :
+        '';
+    }
+    items.forEach(function (q, i) {
+      var fb = live();
+      var buttons = list(q.options).map(function (o, k) {
+        return h('button', { type: 'button', class: 'opt', onclick: function () {
+          if (answered(picks[i])) return;
+          picks[i] = k; state.quiz = picks; save(); paint(); showScore();
+        } }, h('span', {}, o));
+      });
+      function paint() {
+        var p = picks[i];
+        buttons.forEach(function (b, k) {
+          while (b.children.length > 1) b.lastChild.remove();
+          b.classList.remove('is-right', 'is-wrong');
+          b.setAttribute('aria-disabled', String(answered(p)));
+          b.setAttribute('aria-pressed', String(p === k));
+          if (!answered(p)) return;
+          if (k === q.correct) { b.classList.add('is-right'); b.appendChild(h('span', { class: 'tag ok' }, p === k ? '✓ בחרתם נכון' : '✓ התשובה הנכונה')); }
+          else if (k === p) { b.classList.add('is-wrong'); b.appendChild(h('span', { class: 'tag bad' }, '✗ בחרתם')); }
+        });
+        L.clear(fb);
+        if (answered(p)) L.add(fb, [h('span', { class: 'verdict ' + (p === q.correct ? 'ok' : 'bad') }, p === q.correct ? 'נכון. ' : 'לא נכון. '), q.why]);
+      }
+      updaters.push(paint);
+      paint();
+      box.appendChild(h('div', { class: 'qbox', role: 'group', 'aria-labelledby': 'quiz-q' + i },
+        h('h3', { id: 'quiz-q' + i }, (i + 1) + '. ' + q.q), h('div', { class: 'opts' }, buttons), fb));
+    });
+    showScore();
+    L.add(box, [score, h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: function () {
+      picks = items.map(function () { return null; });
+      delete state.quiz; save();
+      updaters.forEach(function (f) { f(); }); showScore();
+    } }, 'נסו שוב את החידון'))]);
+    return box;
+  }
+
+  /* ---- sort into buckets ---- */
+  function sorter(data) {
+    var items = list(data.items), buckets = list(data.buckets);
+    var st = state.sort && ints(state.sort.picks, items.length) ? state.sort : { picks: items.map(function () { return null; }), checked: false };
+    var box = h('div', { id: 'sort' }, h('p', {}, 'בחרו לכל פריט את הקבוצה המתאימה, ואז בדקו.'));
+    var summary = live('score'), painters = [];
+    var check = h('button', { type: 'button', class: 'btn solid', onclick: function () { st.checked = true; keep(); paintAll(); } }, 'בדקו את המיון');
+    function keep() { state.sort = st; save(); }
+    function all() { return st.picks.every(function (p) { return typeof p === 'number'; }); }
+    function paintAll() {
+      painters.forEach(function (f) { f(); });
+      check.disabled = !all() || st.checked;
+      var right = st.picks.filter(function (p, i) { return p === items[i].bucket; }).length;
+      summary.textContent = st.checked ? 'מיינתם נכון ' + right + ' מתוך ' + items.length + '.' : '';
+    }
+    items.forEach(function (it, i) {
+      var fb = live();
+      var btns = buckets.map(function (name, k) {
+        return h('button', { type: 'button', class: 'opt', onclick: function () {
+          if (st.checked) return;
+          st.picks[i] = k; keep(); paintAll();
+        } }, h('span', {}, name));
+      });
+      painters.push(function () {
+        var p = st.picks[i];
+        btns.forEach(function (b, k) {
+          while (b.children.length > 1) b.lastChild.remove();
+          b.classList.remove('is-right', 'is-wrong');
+          b.setAttribute('aria-pressed', String(p === k));
+          b.setAttribute('aria-disabled', String(st.checked));
+          if (st.checked && k === it.bucket) { b.classList.add('is-right'); b.appendChild(h('span', { class: 'tag ok' }, '✓')); }
+          else if (st.checked && k === p) { b.classList.add('is-wrong'); b.appendChild(h('span', { class: 'tag bad' }, '✗')); }
+          else if (p === k) b.appendChild(h('span', { class: 'tag' }, '●'));
+        });
+        L.clear(fb);
+        if (st.checked) L.add(fb, [h('span', { class: 'verdict ' + (p === it.bucket ? 'ok' : 'bad') }, p === it.bucket ? 'נכון. ' : 'לא נכון, זה שייך ל: ' + buckets[it.bucket] + '. '), it.why]);
+      });
+      box.appendChild(h('div', { class: 'qbox sort-item', role: 'group', 'aria-labelledby': 'sort-i' + i },
+        h('h3', { id: 'sort-i' + i }, it.text), h('div', { class: 'bucket-btns' }, btns), fb));
+    });
+    paintAll();
+    L.add(box, [summary, h('div', { class: 'row' }, check, h('button', { type: 'button', class: 'btn', onclick: function () {
+      st = { picks: items.map(function () { return null; }), checked: false }; keep(); paintAll();
+    } }, 'נסו שוב את המיון'))]);
+    return box;
+  }
+
+  /* ---- chronological order ---- */
+  function order(data) {
+    var items = list(data.items);
+    var st = state.order && isPerm(state.order.arr, items.length) ? state.order : { arr: shuffled(items.length), checked: false };
+    function keep() { state.order = st; save(); }
+    keep();
+    var ol = h('ol', { class: 'order-list' }), summary = live('score'), moved = live('note'), dragFrom = null;
+    var check = h('button', { type: 'button', class: 'btn solid', onclick: function () { st.checked = true; keep(); paint(); } }, 'בדקו את הסדר');
+
+    function move(from, to, focusDir) {
+      if (st.checked || to < 0 || to >= st.arr.length || from === to) return;
+      st.arr.splice(to, 0, st.arr.splice(from, 1)[0]);
+      keep(); paint();
+      moved.textContent = 'הפריט עבר למקום ' + (to + 1) + '.';
+      if (focusDir) {
+        var btns = ol.children[to].querySelectorAll('button');
+        var want = btns[focusDir < 0 ? 0 : 1];
+        (want.disabled ? btns[focusDir < 0 ? 1 : 0] : want).focus();
+      }
+    }
+    function paint() {
+      L.clear(ol);
+      var right = 0;
+      st.arr.forEach(function (idx, pos) {
+        var it = items[idx], ok = idx === pos;
+        if (ok) right++;
+        var li = h('li', { draggable: st.checked ? 'false' : 'true', class: st.checked ? (ok ? 'is-right' : 'is-wrong') : '' },
+          h('span', { class: 'pos' }, pos + 1),
+          h('span', { class: 'txt' }, it.text,
+            st.checked && h('span', { class: 'yr' }, it.year),
+            st.checked && h('span', { class: 'tag ' + (ok ? 'ok' : 'bad') }, ok ? '✓ במקום הנכון' : '✗ המקום הנכון: ' + (idx + 1))),
+          !st.checked && h('button', { type: 'button', class: 'move', disabled: pos === 0, 'aria-label': 'העלו: ' + it.text, onclick: function () { move(pos, pos - 1, -1); } }, '▲'),
+          !st.checked && h('button', { type: 'button', class: 'move', disabled: pos === st.arr.length - 1, 'aria-label': 'הורידו: ' + it.text, onclick: function () { move(pos, pos + 1, 1); } }, '▼'));
+        li.addEventListener('dragstart', function (e) { dragFrom = pos; li.classList.add('dragging'); e.dataTransfer.setData('text/plain', String(pos)); });
+        li.addEventListener('dragend', function () { dragFrom = null; li.classList.remove('dragging'); });
+        li.addEventListener('dragover', function (e) { if (dragFrom !== null) e.preventDefault(); });
+        li.addEventListener('drop', function (e) { e.preventDefault(); if (dragFrom !== null) move(dragFrom, pos); });
+        ol.appendChild(li);
+      });
+      check.disabled = st.checked;
+      summary.textContent = st.checked ? (right === items.length ? 'כל הכבוד, הסדר כולו נכון.' : right + ' מתוך ' + items.length + ' במקום הנכון.') : '';
+    }
+    paint();
+    return h('div', { id: 'order' }, h('p', {}, 'סדרו מהמוקדם (למעלה) אל המאוחר. השנים יופיעו אחרי הבדיקה.'), ol, moved, summary,
+      h('div', { class: 'row' }, check, h('button', { type: 'button', class: 'btn', onclick: function () {
+        st = { arr: shuffled(items.length), checked: false }; keep(); moved.textContent = ''; paint();
+      } }, 'ערבבו ונסו שוב')));
+  }
+
+  /* ---- matching pairs ---- */
+  function match(data) {
+    var pairs = list(data.pairs);
+    var saved = state.match || {};
+    var st = isPerm(saved.order, pairs.length) && Array.isArray(saved.done) ? saved : { order: shuffled(pairs.length), done: [], miss: 0 };
+    function keep() { state.match = st; save(); }
+    keep();
+    var sel = null, fb = live(), colA = h('div', { class: 'match-col' }), colB = h('div', { class: 'match-col' });
+    var btn = { a: [], b: [] };
+
+    function paint() {
+      ['a', 'b'].forEach(function (side) {
+        btn[side].forEach(function (b, i) {
+          while (b.children.length > 1) b.lastChild.remove();
+          var num = st.done.indexOf(i), done = num > -1, on = !!sel && sel.side === side && sel.i === i;
+          b.classList.toggle('is-right', done);
+          b.setAttribute('aria-disabled', String(done));
+          b.setAttribute('aria-pressed', String(on));
+          if (done) b.appendChild(h('span', { class: 'tag ok' }, '✓ זוג ' + (num + 1)));
+          else if (on) b.appendChild(h('span', { class: 'tag' }, '● נבחר'));
+        });
+      });
+    }
+    function say(cls, text) {
+      L.clear(fb).appendChild(h('span', { class: 'verdict ' + cls }, text));
+    }
+    function finished() {
+      say('ok', 'מצאתם את כל הזוגות. ניסיונות שגויים: ' + st.miss + '.');
+    }
+    function pick(side, i) {
+      if (st.done.indexOf(i) > -1) return;
+      if (!sel || sel.side === side) {
+        sel = sel && sel.side === side && sel.i === i ? null : { side: side, i: i };
+        L.clear(fb);
+      } else if (sel.i === i) {
+        st.done.push(i); sel = null; keep();
+        if (st.done.length === pairs.length) finished(); else say('ok', '✓ התאמה נכונה.');
+      } else {
+        st.miss++; sel = null; keep(); say('bad', '✗ לא מתאים, נסו שוב.');
+      }
+      paint();
+    }
+    function make(side, i) {
+      var b = h('button', { type: 'button', class: 'opt', onclick: function () { pick(side, i); } }, h('span', {}, pairs[i][side]));
+      btn[side][i] = b;
+      return b;
+    }
+    pairs.forEach(function (p, i) { colA.appendChild(make('a', i)); });
+    st.order.forEach(function (i) { colB.appendChild(make('b', i)); });
+    paint();
+    if (pairs.length && st.done.length === pairs.length) finished();
+    return h('div', { id: 'match' }, h('p', {}, 'בחרו פריט בטור אחד ואז את בן הזוג שלו בטור השני.'),
+      h('div', { class: 'match-grid' }, colA, colB), fb,
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: function () {
+        st = { order: shuffled(pairs.length), done: [], miss: 0 }; keep(); sel = null;
+        L.clear(colB); st.order.forEach(function (i) { colB.appendChild(btn.b[i]); });
+        L.clear(fb); paint();
+      } }, 'נסו שוב את ההתאמה')));
+  }
+
+  /* ---- dilemma ---- */
+  function dilemma(data) {
+    var options = list(data.options), result = live('dil-result');
+    var btns = options.map(function (o, i) {
+      return h('button', { type: 'button', class: 'opt', onclick: function () {
+        if (typeof state.dilemma === 'number') return;
+        state.dilemma = i; save(); paint();
+      } }, h('span', {}, o.label));
+    });
+    var again = h('button', { type: 'button', class: 'btn', onclick: function () { delete state.dilemma; save(); paint(); btns[0].focus(); } }, 'בחרו מחדש');
+    var reflect = answerBox('dilemma', data.question, 3);
+    function paint() {
+      var c = state.dilemma, chosen = typeof c === 'number' && c < options.length;
+      btns.forEach(function (b, i) {
+        while (b.children.length > 1) b.lastChild.remove();
+        b.setAttribute('aria-pressed', String(c === i));
+        b.setAttribute('aria-disabled', String(chosen));
+        if (c === i) b.appendChild(h('span', { class: 'tag' }, '● הבחירה שלכם'));
+      });
+      L.clear(result);
+      if (chosen) options.forEach(function (o, i) {
+        result.appendChild(h('div', { class: 'card' + (c === i ? ' mine' : '') },
+          h('strong', {}, o.label + (c === i ? ' (הבחירה שלכם)' : '')), h('div', {}, o.consequence)));
+      });
+      reflect.hidden = again.hidden = !chosen;
+    }
+    paint();
+    return h('div', { id: 'dilemma' }, h('p', {}, data.text), h('div', { class: 'opts' }, btns), result, reflect, h('div', { class: 'row' }, again));
+  }
+
+  /* ---- worksheet ---- */
+  function worksheet(items) {
+    var box = h('div', {});
+    box.appendChild(h('p', { class: 'print-only' }, 'שיעור ' + n + ': ' + D.title));
+    box.appendChild(h('div', { class: 'print-only nameline' }, h('span', {}, 'שם:'), h('span', {}, 'כיתה ותאריך:')));
+    items.forEach(function (w, i) {
+      var typed = h('div', { class: 'typed print-only' }), ruled = h('div', { class: 'ruled print-only' });
+      for (var k = 0; k < (w.lines || 3); k++) ruled.appendChild(h('div'));
+      var q = answerBox('ws' + i, (i + 1) + '. ' + w.q, w.lines || 3, function (v) {
+        typed.textContent = v; typed.hidden = !v.trim(); ruled.hidden = !!v.trim();
+      });
+      L.add(q, [typed, ruled]);
+      box.appendChild(q);
+    });
+    box.appendChild(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: function () { window.print(); } }, 'הדפסה')));
+    return box;
+  }
+
+  function storageBar() {
+    var status = h('span', { class: 'note', role: 'status' });
+    var ask = h('button', { type: 'button', class: 'btn', onclick: function () { show(true); no.focus(); } }, 'מחקו את התשובות שלי');
+    var yes = h('button', { type: 'button', class: 'btn solid', onclick: function () {
+      forget(); render(); var s = main.querySelector('.storage [role=status]'); s.textContent = 'התשובות נמחקו.';
+      main.querySelector('.storage button').focus();
+    } }, 'כן, מחקו');
+    var no = h('button', { type: 'button', class: 'btn', onclick: function () { show(false); ask.focus(); } }, 'ביטול');
+    var confirmRow = h('div', { class: 'row', role: 'group', 'aria-label': 'אישור מחיקה' }, h('span', {}, 'למחוק את כל התשובות בשיעור הזה?'), yes, no);
+    function show(c) { confirmRow.hidden = !c; ask.hidden = c; }
+    show(false);
+    return h('div', { class: 'storage' }, h('p', {}, 'התשובות וההתקדמות נשמרות רק במכשיר הזה.'), status, ask, confirmRow);
+  }
+
+  function video() {
+    var id = L.pad(n);
+    var holder = h('div', {});
+    var v = h('video', { controls: true, preload: 'metadata', playsinline: true, poster: 'video/' + id + '.jpg', 'aria-label': (D.video && D.video.title) || D.title },
+      h('track', { kind: 'captions', srclang: 'he', label: 'עברית', src: 'video/' + id + '.vtt', default: true }));
+    v.addEventListener('error', function () {
+      L.clear(holder).appendChild(h('p', { class: 'media-msg' }, 'הסרטון לשיעור הזה עדיין לא זמין.'));
+    });
+    v.src = 'video/' + id + '.mp4';
+    holder.appendChild(v);
+    return holder;
+  }
+
+  function render() {
+    L.clear(main);
+    var a = D.activities || {}, src = D.source || {};
+    var parts = [
+      ['video', 'סרטון', function () { return video(); }],
+      ['source', 'המקור', function () {
+        return h('div', {},
+          h('p', {}, src.intro),
+          h('blockquote', {}, src.text),
+          h('p', { class: 'cite' }, [src.who, src.cite].filter(Boolean).join(' · ')),
+          list(src.questions).map(function (q, i) { return answerBox('src' + i, (i + 1) + '. ' + q.q, 3); }));
+      }],
+      ['quiz-s', 'חידון', function () { return quiz(list(sync('quiz', a.quiz))); }],
+      ['sort-s', (a.sort && a.sort.title) || 'מיון', function () { return sorter(sync('sort', a.sort)); }],
+      ['order-s', (a.order && a.order.title) || 'סדר בזמן', function () { return order(sync('order', a.order)); }],
+      ['match-s', (a.match && a.match.title) || 'התאמה', function () { return match(sync('match', a.match)); }],
+      ['dilemma-s', (a.dilemma && a.dilemma.title) || 'דילמה', function () { return dilemma(sync('dilemma', a.dilemma)); }],
+      ['worksheet', 'דף עבודה', function () { return worksheet(list(D.worksheet)); }],
+      ['exit', 'שאלת יציאה', function () { return answerBox('exit', D.exit, 3); }],
+      ['homework', 'שיעורי בית', function () { return h('p', {}, D.homework); }],
+      ['glossary', 'מושגים', function () { return L.glossary(D.glossary); }],
+      ['sources', 'מקורות', function () { return L.sources(D.sources); }]
+    ];
+    var chips = { video: 'סרטון', source: 'מקור', 'quiz-s': 'פעילויות', worksheet: 'דף עבודה', exit: 'שאלת יציאה', glossary: 'מושגים' };
+    L.add(main, [
+      h('div', { class: 'lhead' },
+        h('p', { class: 'eyebrow' }, 'שיעור ' + n + ' מתוך ' + L.COUNT + ' · ', h('bdi', {}, D.years)),
+        h('h1', {}, D.title),
+        h('p', { class: 'big-q' }, h('b', {}, 'השאלה הגדולה'), D.bigQuestion),
+        h('p', { class: 'lede' }, D.summary),
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: '../index.html#post-' + n }, 'לקריאת הפרק המלא'))),
+      D.studentNote && h('p', { class: 'student-note', role: 'note' }, D.studentNote),
+      h('ul', { class: 'toc-chips', 'aria-label': 'בדף הזה' }, Object.keys(chips).map(function (k) {
+        return h('li', {}, h('a', { class: 'btn', href: '#' + k }, chips[k]));
+      })),
+      storageBar(),
+      parts.map(function (p) { return L.section(p[0], p[1], L.safe(p[2])); }),
+      L.pager('student.html', n)
+    ]);
+  }
+
+  L.load(n).then(function (d) {
+    if (!d) { L.clear(main).appendChild(L.missing(n)); L.add(main, L.pager('student.html', n)); return; }
+    D = d;
+    document.title = 'שיעור ' + n + ': ' + d.title + ' · לתלמידים';
+    render();
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  });
+})();
+</script>
+</body>
+</html>

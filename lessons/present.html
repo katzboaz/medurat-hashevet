@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="always-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- remove when ready to go public -->
+<title>מדורת השבט: מצגת לכיתה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lessons.css">
+<style>
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;background:#D9D5CA}
+.view{flex:1;min-height:0;position:relative;overflow:hidden;cursor:pointer}
+/* a fixed 1600x900 canvas, scaled to whatever screen it is on */
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--paper);direction:rtl;overflow:hidden}
+.slide{position:absolute;inset:0;padding:70px 100px 70px;display:flex;flex-direction:column;justify-content:center;gap:.9em;font-size:42px;line-height:1.4}
+.slide::before{content:"";position:absolute;top:0;left:0;right:0;height:26px;background:
+  linear-gradient(var(--tchelet),var(--tchelet)) 0 4px/100% 6px no-repeat,
+  linear-gradient(var(--tchelet),var(--tchelet)) 0 17px/100% 6px no-repeat}
+.slide h2{font-size:1.55em;font-weight:900;line-height:1.15}
+.slide p{margin:0}
+.slide ul,.slide ol{list-style:none;margin:0;padding:0}
+.slide li{margin:0}
+.kicker{font-size:.8em;font-weight:600;color:var(--tchelet)}
+
+.t-title{align-items:center;text-align:center;background:var(--stone)}
+.t-title::after{content:"";position:absolute;bottom:0;left:0;right:0;height:26px;background:
+  linear-gradient(var(--tchelet),var(--tchelet)) 0 3px/100% 6px no-repeat,
+  linear-gradient(var(--tchelet),var(--tchelet)) 0 16px/100% 6px no-repeat}
+.t-title h2{font-size:3.1em;max-width:13em}
+.t-title .sub{font-size:1.2em;color:var(--muted);max-width:26em}
+.dots{display:flex;gap:26px;justify-content:center}
+.dots .dot{width:24px;height:24px}
+
+.t-question{padding-inline:150px 180px}
+.t-question::after{content:"?";position:absolute;left:60px;bottom:-130px;font-family:var(--display);font-weight:900;font-size:760px;line-height:1;color:var(--tchelet);opacity:.09}
+.t-question .mark{position:absolute;right:0;top:0;bottom:0;width:44px;background:var(--tchelet)}
+.t-question .big{font-family:var(--display);font-weight:700;font-size:2.05em;line-height:1.3;text-wrap:balance;position:relative;z-index:1}
+
+.t-text{justify-content:flex-start;padding-top:100px}
+.t-text h2{border-bottom:4px solid var(--ink);padding-bottom:.3em}
+.t-text ul{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.t-text li{display:flex;gap:.8em;align-items:baseline;font-size:1.12em;border-bottom:2px solid var(--rule);padding:.35em 0}
+.t-text li:last-child{border-bottom:0}
+.t-text li b{font-family:var(--display);font-weight:900;font-size:1.35em;color:var(--tchelet);min-width:1.1em;line-height:1}
+
+.t-quote{background:#F3EFE2;align-items:center;text-align:center;padding-inline:170px}
+.t-quote h2{font-family:var(--body);font-size:.8em;color:var(--tchelet);font-weight:600}
+.t-quote .qm{font-family:var(--display);font-size:5em;line-height:.6;color:var(--trad);height:.55em}
+.t-quote blockquote{border:0;padding:0;margin:0;font-size:1.65em;line-height:1.45;font-weight:500;text-wrap:balance}
+.t-quote .cite{font-size:.75em;border-top:3px solid var(--ink);padding-top:.5em;min-width:12em;color:var(--muted)}
+
+.t-voices,.t-compare,.t-timeline,.t-task{justify-content:flex-start;padding-top:90px}
+.t-voices h2,.t-compare h2,.t-timeline h2{text-align:center}
+.cols3{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;min-height:0}
+.vcol{background:var(--stone);border-radius:14px;border-top:20px solid var(--c);padding:30px 34px;display:flex;flex-direction:column;gap:.5em}
+.vcol.sec{--c:var(--sec)} .vcol.trad{--c:var(--trad)} .vcol.rel{--c:var(--rel)}
+.vcol .lane{display:inline-flex;align-items:center;gap:14px;font-size:.75em;font-weight:600;color:var(--muted)}
+.vcol .lane .dot{width:20px;height:20px}
+.vcol .name{font-family:var(--display);font-weight:900;font-size:1.3em;line-height:1.15}
+.vcol .line{font-size:1em;line-height:1.45}
+
+.cols2{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:40px;min-height:0}
+.ccol{border:4px solid var(--c);border-radius:14px;overflow:hidden;background:var(--paper)}
+.ccol:first-child{--c:var(--tchelet)} .ccol:last-child{--c:var(--rel-fork)}
+.ccol h3{background:var(--c);color:#fff;font-size:1.25em;padding:.45em .8em;text-align:center}
+.ccol ul{padding:.4em .9em}
+.ccol li{padding:.5em 0;border-bottom:2px solid var(--rule);display:flex;gap:.5em}
+.ccol li::before{content:"◂";color:var(--c)}
+.ccol li:last-child{border:0}
+
+.track{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:18px;align-content:center;position:relative}
+.ev{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5em;position:relative}
+.ev .year{font-family:var(--display);font-weight:900;font-size:1.55em;line-height:1;unicode-bidi:plaintext}
+.ev .year.long{font-size:1.05em;line-height:1.5;white-space:nowrap}
+.ev .node{width:100%;height:36px;position:relative}
+.ev .node::before{content:"";position:absolute;top:15px;left:-10px;right:-10px;height:6px;background:var(--tchelet)}
+.ev .node::after{content:"";position:absolute;top:0;left:calc(50% - 18px);width:36px;height:36px;border-radius:50%;background:var(--paper);border:8px solid var(--tchelet);box-sizing:border-box}
+.ev p{font-size:.85em;line-height:1.4}
+
+.task-head{display:flex;align-items:baseline;gap:.5em;border-bottom:4px solid var(--ink);padding-bottom:.3em}
+.task-body{flex:1;display:grid;grid-template-columns:1fr 470px;gap:60px;min-height:0;align-items:center}
+.t-task ol li{display:flex;gap:.7em;align-items:flex-start;padding:.4em 0}
+.t-task ol b{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--trad);color:#fff;display:flex;align-items:center;justify-content:center}
+.timer{background:var(--stone);border:4px solid var(--ink);border-radius:24px;padding:36px 24px;text-align:center;cursor:default}
+.timer .clock{font-family:var(--body);font-weight:600;font-size:140px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.timer .btns{display:flex;gap:14px;justify-content:center;margin-top:20px}
+.timer button{font-size:34px;min-height:80px;min-width:170px;border-radius:999px;border:3px solid var(--ink);background:var(--paper);cursor:pointer}
+.timer button.go{background:var(--ink);color:#fff}
+.timer .state{min-height:1.4em;font-weight:600;margin-top:12px}
+.timer.over{border-color:var(--bad);border-style:double;border-width:14px}
+.timer.over .clock{color:var(--bad)}
+
+.t-exit{background:var(--tchelet);color:#fff;align-items:center;text-align:center}
+.t-exit::before{display:none}
+.ticket{background:var(--paper);color:var(--ink);border-radius:26px;padding:70px 90px;width:1280px;display:flex;flex-direction:column;gap:.8em;outline:5px dashed #fff;outline-offset:22px}
+.ticket .big{font-family:var(--display);font-weight:700;font-size:1.75em;line-height:1.35;text-wrap:balance}
+
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px;background:var(--paper);border-top:1px solid var(--rule)}
+.bar .btn{padding:4px 14px;font-size:14px}
+.counter{min-width:64px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.notes{background:#17202B;color:#fff;padding:14px 24px;max-height:30dvh;overflow:auto;font-size:19px}
+.notes h3{font-family:var(--body);font-size:13px;color:#A9BBF0;margin:0 0 4px}
+.notes p{margin:0;max-width:60em;white-space:pre-line}
+.view .notice{margin:40px auto;max-width:560px;cursor:default}
+.rotate{display:none;position:absolute;bottom:14px;inset-inline:0;text-align:center;font-size:14px;color:#17202B;pointer-events:none}
+@media (orientation:portrait) and (max-width:600px){ .rotate{display:block} }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:600px){ .bar{gap:6px} .bar .btn{padding:4px 10px} }
+@media print{ .bar,.notes{display:none} }
+</style>
+</head>
+<body>
+<main class="view" id="view"><div class="stage" id="stage"></div><p class="rotate">לתצוגה גדולה יותר סובבו את הטלפון לרוחב.</p></main>
+<div class="sr" aria-live="polite" id="announce"></div>
+<aside class="notes" id="notes" aria-label="הערות למורה" hidden><h3>הערות למורה</h3><p id="noteText"></p></aside>
+<nav class="bar" id="bar" aria-label="שליטה במצגת">
+  <button type="button" class="btn" id="prev">→ הקודמת</button>
+  <span class="counter" id="counter" dir="ltr"></span>
+  <button type="button" class="btn solid" id="next">הבאה ←</button>
+  <button type="button" class="btn" id="notesBtn" aria-pressed="false" aria-controls="notes">הערות (N)</button>
+  <button type="button" class="btn" id="fs">מסך מלא (F)</button>
+  <a class="btn" id="back" href="teacher.html">למערך</a>
+</nav>
+<script src="assets/lessons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lessons, h = L.h, list = L.list;
+  var n = L.lessonN(), D = null, slides = [], cur = 0, timers = {};
+  var view = document.getElementById('view'), stage = document.getElementById('stage');
+  var notes = document.getElementById('notes'), noteText = document.getElementById('noteText');
+  var announce = document.getElementById('announce');
+  document.getElementById('back').href = 'teacher.html?n=' + n;
+
+  var LAYOUT = {
+    title: function (s) {
+      return [h('p', { class: 'kicker' }, 'שיעור ' + n), h('h2', {}, s.title), h('p', { class: 'sub' }, s.sub),
+        h('div', { class: 'dots', 'aria-hidden': 'true' }, h('i', { class: 'dot sec' }), h('i', { class: 'dot trad' }), h('i', { class: 'dot rel' }))];
+    },
+    question: function (s) {
+      return [h('span', { class: 'mark', 'aria-hidden': 'true' }), h('h2', { class: 'kicker' }, s.title), h('p', { class: 'big' }, s.text)];
+    },
+    text: function (s) {
+      return [h('h2', {}, s.title), h('ul', {}, list(s.bullets).map(function (b, i) { return h('li', {}, h('b', { 'aria-hidden': 'true' }, i + 1), h('span', {}, b)); }))];
+    },
+    quote: function (s) {
+      return [h('h2', {}, s.title), h('div', { class: 'qm', 'aria-hidden': 'true' }, '״'), h('blockquote', {}, s.quote), h('p', { class: 'cite' }, s.cite)];
+    },
+    voices: function (s) {
+      return [h('h2', {}, s.title), h('div', { class: 'cols3' }, list(s.voices).map(function (v) {
+        return h('div', { class: 'vcol ' + (L.LANES[v.lane] ? v.lane : '') },
+          h('span', { class: 'lane' }, h('i', { class: 'dot ' + v.lane }), L.LANES[v.lane]),
+          h('p', { class: 'name' }, v.name), h('p', { class: 'line' }, v.line));
+      }))];
+    },
+    compare: function (s) {
+      return [h('h2', {}, s.title), h('div', { class: 'cols2' }, list(s.cols).map(function (c) {
+        return h('div', { class: 'ccol' }, h('h3', {}, c.head), h('ul', {}, list(c.points).map(function (p) { return h('li', {}, h('span', {}, p)); })));
+      }))];
+    },
+    timeline: function (s) {
+      return [h('h2', {}, s.title), h('ol', { class: 'track' }, list(s.events).map(function (e) {
+        return h('li', { class: 'ev' }, h('span', { class: String(e.year).length > 5 ? 'year long' : 'year' }, e.year), h('span', { class: 'node', 'aria-hidden': 'true' }), h('p', {}, e.text));
+      }))];
+    },
+    task: function (s, i) {
+      return [h('div', { class: 'task-head' }, h('h2', {}, s.title)),
+        h('div', { class: 'task-body' },
+          h('ol', {}, list(s.steps).map(function (x, k) { return h('li', {}, h('b', { 'aria-hidden': 'true' }, k + 1), h('span', {}, x)); })),
+          timer(s, i))];
+    },
+    exit: function (s) {
+      return [h('div', { class: 'ticket' }, h('h2', { class: 'kicker' }, s.title), h('p', { class: 'big' }, s.text))];
+    }
+  };
+
+  /* ---- countdown: keeps running if you step to another slide and back ---- */
+  var tick = null;
+  function timer(s, i) {
+    var total = Math.max(1, Math.round((+s.minutes || 5) * 60));
+    var t = timers[i] || (timers[i] = { total: total, left: total, end: null, clock: null });
+    t.clock = h('div', { class: 'clock', role: 'timer' });
+    t.state = h('div', { class: 'state' });
+    t.go = h('button', { type: 'button', class: 'go', onclick: function () {
+      if (t.end) { t.left = Math.max(0, (t.end - Date.now()) / 1000); t.end = null; announce.textContent = 'הטיימר נעצר'; }
+      else { if (t.left <= 0) t.left = t.total; t.end = Date.now() + t.left * 1000; announce.textContent = 'הטיימר פועל'; }
+      paintTimer(t); run();
+    } });
+    t.box = h('div', { class: 'timer', role: 'group', 'aria-label': 'טיימר' }, t.clock,
+      h('div', { class: 'btns' }, t.go, h('button', { type: 'button', onclick: function () { t.end = null; t.left = t.total; paintTimer(t); announce.textContent = 'הטיימר אופס'; } }, 'איפוס')),
+      t.state);
+    paintTimer(t);
+    return t.box;
+  }
+  function paintTimer(t) {
+    var left = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left;
+    var s = Math.ceil(left - 0.01);
+    if (t.end && left <= 0) { t.end = null; t.left = 0; announce.textContent = 'הזמן נגמר'; }
+    t.clock.textContent = L.pad(Math.floor(s / 60)) + ':' + L.pad(s % 60);
+    t.box.classList.toggle('over', !t.end && t.left <= 0);
+    t.go.textContent = t.end ? 'עצירה' : (t.left < t.total && t.left > 0 ? 'המשך' : 'התחלה');
+    t.state.textContent = !t.end && t.left <= 0 ? 'הזמן נגמר' : '';
+  }
+  function run() {
+    if (tick) return;
+    tick = setInterval(function () {
+      var any = false;
+      Object.keys(timers).forEach(function (k) { var t = timers[k]; if (t.end) { paintTimer(t); if (t.end) any = true; } });
+      if (!any) { clearInterval(tick); tick = null; }
+    }, 200);
+  }
+
+  /* ---- layout ---- */
+  function scale() {
+    var k = Math.min(view.clientWidth / 1600, view.clientHeight / 900);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+  /* shrink the type until long text fits the canvas */
+  function fit() {
+    var el = stage.firstChild;
+    if (!el) return;
+    var size = 42;
+    el.style.fontSize = size + 'px';
+    while (size > 24 && overflows(el)) { size -= 1; el.style.fontSize = size + 'px'; }
+  }
+  function overflows(el) {
+    var box = stage.getBoundingClientRect(), k = box.width / 1600 || 1;
+    return Array.prototype.some.call(el.querySelectorAll('h2,h3,p,li,blockquote,.ticket,.timer,.vcol,.ccol'), function (c) {
+      var r = c.getBoundingClientRect();
+      return r.bottom > box.bottom - 30 * k || r.top < box.top + 30 * k || c.scrollHeight > c.clientHeight + 2 && /col/.test(c.className);
+    });
+  }
+
+  function show(i, silent) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    var s = slides[cur] || {};
+    var type = LAYOUT[s.type] ? s.type : 'text';
+    L.clear(stage);
+    var el = h('section', { class: 'slide t-' + type, 'aria-roledescription': 'שקופית', 'aria-label': (cur + 1) + ' מתוך ' + slides.length });
+    L.add(el, L.safe(function () { return LAYOUT[type](s, cur); }));
+    stage.appendChild(el);
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === slides.length - 1;
+    noteText.textContent = s.notes || 'אין הערות לשקופית הזאת.';
+    if (location.hash !== '#' + (cur + 1)) { try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) {} }
+    if (!silent) announce.textContent = 'שקופית ' + (cur + 1) + ': ' + (s.title || '');
+    fit();
+  }
+  function fromHash() {
+    var m = location.hash.match(/^#(\d+)$/);
+    return m ? +m[1] - 1 : 0;
+  }
+  function toggleNotes() {
+    notes.hidden = !notes.hidden;
+    document.getElementById('notesBtn').setAttribute('aria-pressed', String(!notes.hidden));
+    scale();
+  }
+  function fullscreen() {
+    var el = document.documentElement;
+    try {
+      var p = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { announce.textContent = 'מסך מלא לא נתמך בדפדפן הזה'; }
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(cur - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(cur + 1); });
+  document.getElementById('notesBtn').addEventListener('click', toggleNotes);
+  document.getElementById('fs').addEventListener('click', fullscreen);
+  /* tap zones, right to left: the right third goes back, the rest goes forward */
+  view.addEventListener('click', function (e) {
+    if (!D || e.target.closest('button,a,.timer')) return;
+    var r = view.getBoundingClientRect();
+    show(e.clientX - r.left > r.width * 2 / 3 ? cur - 1 : cur + 1);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!D || e.ctrlKey || e.metaKey || e.altKey) return;
+    var onControl = e.target.closest && e.target.closest('button,a');
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') show(cur + 1);
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') show(cur - 1);
+    else if (e.key === ' ' && !onControl) show(cur + (e.shiftKey ? -1 : 1));
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.code === 'KeyF') fullscreen();
+    else if (e.code === 'KeyN') toggleNotes();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange', function () { if (D) show(fromHash()); });
+  window.addEventListener('resize', scale);
+
+  scale();
+  L.load(n).then(function (d) {
+    if (!d || !list(d.slides).length) {
+      L.clear(view).appendChild(L.missing(n));
+      view.style.cursor = 'default';
+      ['prev', 'next', 'notesBtn', 'fs'].forEach(function (id) { document.getElementById(id).disabled = true; });
+      return;
+    }
+    D = d; slides = d.slides;
+    document.title = 'שיעור ' + n + ': ' + d.title + ' · מצגת';
+    show(fromHash(), true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  });
+})();
+</script>
+</body>
+</html>

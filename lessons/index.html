@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- remove when ready to go public -->
+<title>מדורת השבט: מערכי שיעור לכיתה י״א</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lessons.css">
+</head>
+<body>
+<div class="stripes" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="mast">
+    <a class="brand" href="../index.html">מדורת השבט<small>מערכי שיעור</small></a>
+    <nav aria-label="ניווט"><a href="#lessons">14 השיעורים</a><a href="../index.html">לסדרה המלאה</a><a href="../print.html">גרסה להדפסה</a></nav>
+  </header>
+  <main>
+    <div class="lhead">
+      <p class="eyebrow">כיתה י״א · תולדות הציונות הליברלית</p>
+      <h1>שלושה קולות, ארבעה עשר שיעורים</h1>
+    </div>
+    <div class="about">
+      <p>ביחידה 14 שיעורים של 45 דקות. אפשר להרחיב כל אחד מהם לשיעור כפול. בכל שיעור יש סרטון קצר, מצגת להקרנה, פעילויות אינטראקטיביות, פעילות כיתתית, דף עבודה ומקור לקריאה.</p>
+      <p class="lanes-key"><span><i class="dot sec"></i>חילוני</span><span><i class="dot trad"></i>מסורתי</span><span><i class="dot rel"></i>דתי</span></p>
+    </div>
+    <div class="doors">
+      <section class="door teachers" aria-labelledby="door-t">
+        <h2 id="door-t">למורה</h2>
+        <p>מערך מתוזמן, רקע, כרטיסים לגזירה, תשובות, מחוון והצגה לכיתה.</p>
+        <div class="pick">בחרו שיעור</div>
+        <div class="nums" data-page="teacher.html" data-who="למורה"></div>
+      </section>
+      <section class="door pupils" aria-labelledby="door-s">
+        <h2 id="door-s">לתלמידים</h2>
+        <p>סרטון, מקור, משחקונים, דף עבודה ושאלת יציאה. אפשר ללמוד מהטלפון.</p>
+        <div class="pick">בחרו שיעור</div>
+        <div class="nums" data-page="student.html" data-who="לתלמידים"></div>
+      </section>
+    </div>
+    <h2 id="lessons" style="font-size:32px;margin-bottom:12px">14 השיעורים</h2>
+    <ol class="lessons" id="list" aria-busy="true"></ol>
+    <noscript><p>כדי לראות את השיעורים יש להפעיל JavaScript.</p></noscript>
+  </main>
+  <footer>מדורת השבט · יוצר: בועז כץ</footer>
+</div>
+<script src="assets/lessons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lessons, h = L.h;
+  var ns = [];
+  for (var i = 1; i <= L.COUNT; i++) ns.push(i);
+
+  document.querySelectorAll('.nums').forEach(function (box) {
+    ns.forEach(function (n) {
+      box.appendChild(h('a', { href: box.dataset.page + '?n=' + n, 'aria-label': 'שיעור ' + n + ' ' + box.dataset.who }, n));
+    });
+  });
+
+  var list = document.getElementById('list');
+  var slots = ns.map(function (n) {
+    var li = h('li', { id: 'lesson-' + n }, h('div', { class: 'num' }, n), h('div', {}, h('p', { class: 'note' }, 'טוען…')));
+    list.appendChild(li);
+    return li;
+  });
+
+  Promise.all(ns.map(function (n, i) {
+    return L.load(n).then(function (d) {
+      var box = slots[i].lastChild;
+      L.clear(box);
+      if (!d) {
+        L.add(box, [h('h3', {}, 'שיעור ' + n), h('p', { class: 'note' }, 'השיעור הזה עדיין לא זמין.')]);
+        return;
+      }
+      function link(href, label, cls) {
+        return h('a', { class: cls || 'btn', href: href, 'aria-label': label + ', שיעור ' + n }, label);
+      }
+      var video = 'video/' + L.pad(n) + '.mp4';
+      var videoLink = link('student.html?n=' + n + '#video', 'סרטון');
+      L.fileExists(video).then(function (ok) {
+        if (!ok) videoLink.replaceWith(h('span', { class: 'unavailable' }, 'הסרטון עדיין לא זמין'));
+      });
+      var pptx = L.fileLink('pptx/' + L.pad(n) + '.pptx', 'הורדת PPTX', 'קובץ PPTX עדיין לא זמין', 'btn');
+      pptx.setAttribute('download', '');
+      L.add(box, [
+        h('h3', {}, d.title),
+        h('div', { class: 'yrs' }, h('bdi', {}, d.years)),
+        h('p', { class: 'bq' }, d.bigQuestion),
+        h('div', { class: 'row' },
+          link('student.html?n=' + n, 'לתלמידים', 'btn solid'),
+          link('teacher.html?n=' + n, 'למורה', 'btn solid'),
+          link('present.html?n=' + n, 'מצגת לכיתה'),
+          pptx, videoLink)
+      ]);
+    });
+  })).then(function () {
+    list.removeAttribute('aria-busy');
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  });
+})();
+</script>
+</body>
+</html>
