@@ -172,7 +172,7 @@ th{font-weight:600;font-size:13px}
 .pair{margin-bottom:10px}
 .print-only{display:none}
 
-@media (max-width:760px){
+@media screen and (max-width:760px){
   .doors{grid-template-columns:1fr}
   .wrap{padding:0 16px}
   .slides-links a{min-width:44px;min-height:44px}
@@ -185,7 +185,7 @@ th{font-weight:600;font-size:13px}
   .plan td.time{border-inline-start:0;border-top:6px solid var(--k,var(--muted))}
   .timebar li span.t{display:none}
 }
-@media (max-width:420px){
+@media screen and (max-width:420px){
   .nums{grid-template-columns:repeat(5,minmax(0,1fr))}
   .cards{grid-template-columns:1fr}
   .lessons li{grid-template-columns:38px minmax(0,1fr);gap:0 8px}
